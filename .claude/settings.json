@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(databricks bundle destroy:*)",
+      "Bash(git push --force:*)",
+      "Bash(rm -rf:*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/trava.py\""
+          }
+        ]
+      }
+    ]
+  }
+}
