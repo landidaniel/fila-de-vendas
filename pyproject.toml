@@ -18,6 +18,8 @@ dev = [
     "databricks-dlt",
     "databricks-connect>=16.4,<16.5",
     "ipykernel",
+    "pandas>=2.3.3",
+    "python-calamine>=0.11.0",
 ]
 
 [project.scripts]
