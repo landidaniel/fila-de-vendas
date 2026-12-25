@@ -34,3 +34,9 @@ resources:
             - task_key: features
           notebook_task:
             notebook_path: ../src/05_modelo.py
+
+        - task_key: fila
+          depends_on:
+            - task_key: modelo
+          notebook_task:
+            notebook_path: ../src/06_fila.py
