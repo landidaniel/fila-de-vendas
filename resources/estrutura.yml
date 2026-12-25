@@ -1,0 +1,22 @@
+# As três camadas de dados e a pasta que recebe os arquivos originais.
+resources:
+  schemas:
+    bronze:
+      catalog_name: ${var.catalog}
+      name: bronze
+      comment: Dados como chegaram, sem correção
+    silver:
+      catalog_name: ${var.catalog}
+      name: silver
+      comment: Dados limpos e organizados
+    gold:
+      catalog_name: ${var.catalog}
+      name: gold
+      comment: Tabelas prontas para análise e modelo
+
+  volumes:
+    arquivos:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.bronze.name}
+      name: arquivos
+      comment: Arquivos originais da Online Retail II
