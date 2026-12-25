@@ -1,0 +1,516 @@
+{
+  "datasets": [
+    {
+      "name": "clientes",
+      "displayName": "Clientes",
+      "queryLines": [
+        "SELECT\n",
+        "  codigo_cliente,\n",
+        "  pais,\n",
+        "  pedidos,\n",
+        "  ultima_compra,\n",
+        "  valor_liquido,\n",
+        "  CASE\n",
+        "    WHEN dias <= 30  THEN '1. até 30 dias'\n",
+        "    WHEN dias <= 90  THEN '2. 31 a 90 dias'\n",
+        "    WHEN dias <= 180 THEN '3. 91 a 180 dias'\n",
+        "    WHEN dias <= 365 THEN '4. 181 a 365 dias'\n",
+        "    ELSE '5. mais de 1 ano'\n",
+        "  END AS sem_comprar_ha,\n",
+        "  IF(dias > 90, 1, 0) AS parado\n",
+        "FROM (\n",
+        "  -- \"Hoje\" é o último dia da base, e não a data real.\n",
+        "  SELECT *, DATEDIFF((SELECT MAX(data) FROM pedidos), ultima_compra) AS dias\n",
+        "  FROM clientes\n",
+        ")\n"
+      ]
+    },
+    {
+      "name": "vendas_por_mes",
+      "displayName": "Vendas por mês",
+      "queryLines": [
+        "SELECT\n",
+        "  DATE_TRUNC('MONTH', data) AS mes,\n",
+        "  ROUND(SUM(valor), 2) AS vendas\n",
+        "FROM pedidos\n",
+        "GROUP BY ALL\n",
+        "ORDER BY mes\n"
+      ]
+    },
+    {
+      "name": "melhores_clientes",
+      "displayName": "Melhores clientes",
+      "queryLines": [
+        "SELECT codigo_cliente, pais, pedidos, ultima_compra, valor_liquido\n",
+        "FROM clientes\n",
+        "ORDER BY valor_liquido DESC\n",
+        "LIMIT 10\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "visao-geral",
+      "displayName": "Visão geral",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "titulo",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Fila de vendas"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "subtitulo",
+            "multilineTextboxSpec": {
+              "lines": [
+                "Clientes identificados de uma loja online britânica, de 01/12/2009 a 09/12/2011. Valor líquido = vendas menos cancelamentos."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-clientes",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "clientes",
+                  "fields": [
+                    {
+                      "name": "valor",
+                      "expression": "COUNT(`codigo_cliente`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "valor",
+                  "displayName": "Clientes",
+                  "format": {
+                    "type": "number",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Clientes"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-pedidos",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "clientes",
+                  "fields": [
+                    {
+                      "name": "valor",
+                      "expression": "SUM(`pedidos`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "valor",
+                  "displayName": "Pedidos",
+                  "format": {
+                    "type": "number",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Pedidos"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-valor",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "clientes",
+                  "fields": [
+                    {
+                      "name": "valor",
+                      "expression": "SUM(`valor_liquido`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "valor",
+                  "displayName": "Valor líquido",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "GBP",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Valor líquido"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-parados",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "clientes",
+                  "fields": [
+                    {
+                      "name": "valor",
+                      "expression": "SUM(`parado`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "valor",
+                  "displayName": "Sem comprar há mais de 90 dias",
+                  "format": {
+                    "type": "number",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Sem comprar há mais de 90 dias"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "vendas-por-mes",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "vendas_por_mes",
+                  "fields": [
+                    {
+                      "name": "mes",
+                      "expression": "`mes`"
+                    },
+                    {
+                      "name": "vendas",
+                      "expression": "`vendas`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "mes",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Mês"
+                },
+                "y": {
+                  "fieldName": "vendas",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Vendas (£)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Vendas por mês (£), sem descontar cancelamentos. Dez/2011 vai só até o dia 9"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 12,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "recencia",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "clientes",
+                  "fields": [
+                    {
+                      "name": "sem_comprar_ha",
+                      "expression": "`sem_comprar_ha`"
+                    },
+                    {
+                      "name": "clientes",
+                      "expression": "COUNT(`codigo_cliente`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "sem_comprar_ha",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "alphabetical"
+                    }
+                  },
+                  "displayName": "Sem comprar há"
+                },
+                "y": {
+                  "fieldName": "clientes",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Clientes"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Há quanto tempo os clientes não compram"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "melhores-clientes",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "melhores_clientes",
+                  "fields": [
+                    {
+                      "name": "codigo_cliente",
+                      "expression": "`codigo_cliente`"
+                    },
+                    {
+                      "name": "pais",
+                      "expression": "`pais`"
+                    },
+                    {
+                      "name": "pedidos",
+                      "expression": "`pedidos`"
+                    },
+                    {
+                      "name": "ultima_compra",
+                      "expression": "`ultima_compra`"
+                    },
+                    {
+                      "name": "valor_liquido",
+                      "expression": "`valor_liquido`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "codigo_cliente",
+                    "displayName": "Cliente",
+                    "format": {
+                      "type": "number-plain"
+                    }
+                  },
+                  {
+                    "fieldName": "pais",
+                    "displayName": "País"
+                  },
+                  {
+                    "fieldName": "pedidos",
+                    "displayName": "Pedidos",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 0
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "ultima_compra",
+                    "displayName": "Última compra"
+                  },
+                  {
+                    "fieldName": "valor_liquido",
+                    "displayName": "Valor líquido (£)",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 0
+                      }
+                    }
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "10 maiores clientes por valor líquido"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 11,
+            "width": 6,
+            "height": 7
+          }
+        }
+      ]
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "canvasBackgroundColor": {
+        "light": "#FCFCFC",
+        "dark": "#1F272D"
+      },
+      "widgetBackgroundColor": {
+        "light": "#FFFFFF",
+        "dark": "#11171C"
+      },
+      "fontColor": {
+        "light": "#11171C",
+        "dark": "#E8ECF0"
+      },
+      "selectionColor": {
+        "light": "#2272B4",
+        "dark": "#8ACAFF"
+      },
+      "visualizationColors": [
+        "#0072B2",
+        "#E69F00",
+        "#009E73",
+        "#CC79A7",
+        "#D55E00"
+      ],
+      "widgetHeaderAlignment": "LEFT"
+    }
+  }
+}

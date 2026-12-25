@@ -9,6 +9,10 @@ include:
 variables:
   catalog:
     description: Catálogo onde ficam os dados
+  warehouse_id:
+    description: Motor de SQL usado pelo dashboard
+    lookup:
+      warehouse: Serverless Starter Warehouse
 
 targets:
   # Ambiente de teste. Sem "mode: development", para os schemas não ganharem prefixo.
