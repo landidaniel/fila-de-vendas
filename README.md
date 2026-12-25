@@ -1,5 +1,7 @@
 # Fila de vendas
 
+[![testes](https://github.com/landidaniel/fila-de-vendas/actions/workflows/testes.yml/badge.svg)](https://github.com/landidaniel/fila-de-vendas/actions/workflows/testes.yml)
+
 Temos muitos clientes, mas o time só consegue ligar para 200 por semana. O sistema olha o histórico de compras de cada um e entrega uma lista com os 200 para ligar, explicando o motivo de cada ligação. Nos testes com 12 semanas passadas, de cada 200 clientes escolhidos, **81 compraram na semana**, contra 72 escolhendo quem mais pediu e 14 escolhendo sem critério.
 
 ![Página do dashboard com a lista de clientes para ligar na semana](docs/imagens/fila-da-semana.png)
@@ -126,3 +128,5 @@ Você precisa de uma conta no Databricks (o Free Edition basta), da CLI do Datab
 - **Dados:** Chen, D. (2012). [Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii). UCI Machine Learning Repository. Licença CC BY 4.0.
 - **Inspiração:** a pergunta e a estrutura em camadas vêm do projeto [Rota do Perfume](https://github.com/lvgalvao/projeto-dados-ia-databricks), de Luciano Filho, da Jornada de Dados. Os dados, o código e a avaliação deste repositório são próprios.
 - **Ferramentas:** código desenvolvido com apoio do Claude Code.
+
+O código deste repositório usa a licença [MIT](LICENSE). Os dados seguem a licença deles, citada acima.
