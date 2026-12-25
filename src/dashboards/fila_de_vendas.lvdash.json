@@ -58,7 +58,8 @@
         "  pais,\n",
         "  chance_7d,\n",
         "  motivo,\n",
-        "  valor_liquido,\n",
+        "  ROUND(valor_liquido, 0) AS valor_liquido,\n",
+        "  CAST(ROUND(SUM(chance_7d) OVER (), 0) AS INT) AS total_esperado,\n",
         "  IF(grupo = 'recuperar', 1, 0) AS para_recuperar\n",
         "FROM fila_semanal\n",
         "ORDER BY posicao\n"
@@ -183,7 +184,7 @@
                   "fields": [
                     {
                       "name": "valor",
-                      "expression": "SUM(`chance_7d`)"
+                      "expression": "MAX(`total_esperado`)"
                     }
                   ],
                   "disaggregated": false
@@ -356,12 +357,14 @@
                   },
                   {
                     "fieldName": "valor_liquido",
-                    "displayName": "Já deixou (£)",
+                    "displayName": "Já deixou",
                     "format": {
-                      "type": "number",
+                      "type": "number-currency",
+                      "currencyCode": "GBP",
+                      "abbreviation": "compact",
                       "decimalPlaces": {
                         "type": "max",
-                        "places": 0
+                        "places": 1
                       }
                     }
                   }
@@ -851,12 +854,14 @@
                   },
                   {
                     "fieldName": "valor_liquido",
-                    "displayName": "Valor líquido (£)",
+                    "displayName": "Valor líquido",
                     "format": {
-                      "type": "number",
+                      "type": "number-currency",
+                      "currencyCode": "GBP",
+                      "abbreviation": "compact",
                       "decimalPlaces": {
                         "type": "max",
-                        "places": 0
+                        "places": 1
                       }
                     }
                   }
