@@ -11,20 +11,16 @@ from sklearn.metrics import roc_auc_score
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import FunctionTransformer, StandardScaler
 
+from regras import FEATURES, escolher_maiores
+
 dbutils.widgets.text("catalog", "fila_de_vendas_dev")
 catalog = dbutils.widgets.get("catalog")
 
-LIGACOES = 200          # quantos clientes o time consegue ligar por semana
-SEMANAS_ESCOLHA = 12    # semanas para escolher o método
-SEMANAS_TESTE = 12      # semanas finais, usadas só para a nota
-RETREINO = 4            # treina de novo a cada 4 semanas
+LIGACOES = 200  # quantos clientes o time consegue ligar por semana
+SEMANAS_ESCOLHA = 12  # semanas para escolher o método
+SEMANAS_TESTE = 12  # semanas finais, usadas só para a nota
+RETREINO = 4  # treina de novo a cada 4 semanas
 NOME_DO_MODELO = f"{catalog}.gold.propensao_compra"
-
-FEATURES = [
-    "dias_sem_comprar", "dias_de_casa", "pedidos_total", "dias_com_compra",
-    "pedidos_30d", "pedidos_90d", "pedidos_180d", "valor_180d", "ticket_medio",
-    "produtos_por_pedido", "cancelado_180d", "intervalo_medio", "atraso_relativo",
-]
 
 # COMMAND ----------
 
@@ -35,7 +31,7 @@ dados = dados.sort_values(["corte", "codigo_cliente"]).reset_index(drop=True)
 
 semanas = sorted(dados["corte"].unique())
 semanas_teste = semanas[-SEMANAS_TESTE:]
-semanas_escolha = semanas[-(SEMANAS_TESTE + SEMANAS_ESCOLHA):-SEMANAS_TESTE]
+semanas_escolha = semanas[-(SEMANAS_TESTE + SEMANAS_ESCOLHA) : -SEMANAS_TESTE]
 
 # COMMAND ----------
 
@@ -65,7 +61,7 @@ def criar_modelos():
 def avaliar(semana, nota):
     """Pega as 200 maiores notas da semana e vê quantos compraram e quanto gastaram."""
     comprou = semana["comprou_em_7d"].to_numpy()
-    escolhidos = np.argsort(-np.asarray(nota, dtype=float), kind="stable")[:LIGACOES]
+    escolhidos = escolher_maiores(nota, LIGACOES)
     return {
         "acertos": int(comprou[escolhidos].sum()),
         "vendas": semana["gastou_em_7d"].to_numpy()[escolhidos].sum(),
@@ -77,7 +73,7 @@ def testar_no_tempo(lista_de_semanas, fase):
     """Treina só com o passado e mede nas semanas seguintes, como na vida real."""
     linhas = []
     for inicio in range(0, len(lista_de_semanas), RETREINO):
-        bloco = lista_de_semanas[inicio:inicio + RETREINO]
+        bloco = lista_de_semanas[inicio : inicio + RETREINO]
         passado = dados[dados["corte"] < bloco[0]]
         modelos = criar_modelos()
         for modelo in modelos.values():
@@ -89,11 +85,16 @@ def testar_no_tempo(lista_de_semanas, fase):
             notas |= {nome: m.predict_proba(semana[FEATURES])[:, 1] for nome, m in modelos.items()}
             for metodo, nota in notas.items():
                 linhas.append({"fase": fase, "corte": corte, "metodo": metodo, **avaliar(semana, nota)})
-            linhas.append({
-                "fase": fase, "corte": corte, "metodo": "às cegas",
-                "acertos": LIGACOES * semana["comprou_em_7d"].mean(),
-                "vendas": LIGACOES * semana["gastou_em_7d"].mean(), "auc": 0.5,
-            })
+            linhas.append(
+                {
+                    "fase": fase,
+                    "corte": corte,
+                    "metodo": "às cegas",
+                    "acertos": LIGACOES * semana["comprou_em_7d"].mean(),
+                    "vendas": LIGACOES * semana["gastou_em_7d"].mean(),
+                    "auc": 0.5,
+                }
+            )
     return pd.DataFrame(linhas)
 
 
@@ -108,6 +109,7 @@ melhor_regra = media_escolha[list(REGRAS)].idxmax()
 # 2. Dar a nota nas 12 semanas finais, que não participaram da escolha.
 teste = testar_no_tempo(semanas_teste, "teste")
 resumo = teste.groupby("metodo")[["acertos", "vendas", "auc"]].mean().sort_values("acertos", ascending=False)
+
 
 # 3. A vantagem sobre a melhor regra, com margem de erro (reamostra as semanas).
 def medir_vantagem(coluna, regra):
@@ -126,7 +128,9 @@ vantagem_vendas, vendas_min, vendas_max = medir_vantagem("vendas", melhor_regra_
 print(f"Escolhidos: {melhor_modelo} | {melhor_regra}\n")
 print(resumo.round(3).to_string())
 print(f"\nCompradores a mais que '{melhor_regra}': {vantagem:.1f} (entre {margem_min:.1f} e {margem_max:.1f})")
-print(f"Vendas a mais que '{melhor_regra_vendas}': £ {vantagem_vendas:,.0f} (entre {vendas_min:,.0f} e {vendas_max:,.0f})")
+print(
+    f"Vendas a mais que '{melhor_regra_vendas}': £ {vantagem_vendas:,.0f} (entre {vendas_min:,.0f} e {vendas_max:,.0f})"
+)
 
 # COMMAND ----------
 
@@ -159,19 +163,29 @@ mlflow.set_experiment(f"{pasta}/propensao_compra_{catalog}")
 
 exemplo = dados[FEATURES].head(5)
 with mlflow.start_run(run_name=melhor_modelo):
-    mlflow.log_params({
-        "metodo": melhor_modelo, "regra_comparada": melhor_regra, "ligacoes": LIGACOES,
-        "semanas_teste": SEMANAS_TESTE, "exemplos": len(dados),
-    })
-    mlflow.log_metrics({
-        "acertos_modelo": resumo.loc[melhor_modelo, "acertos"],
-        "acertos_regra": resumo.loc[melhor_regra, "acertos"],
-        "acertos_as_cegas": resumo.loc["às cegas", "acertos"],
-        "vantagem_min": margem_min, "vantagem_max": margem_max, "auc": auc,
-        "vendas_modelo": resumo.loc[melhor_modelo, "vendas"],
-        "vendas_regra": resumo.loc[melhor_regra_vendas, "vendas"],
-        "vantagem_vendas_min": vendas_min, "vantagem_vendas_max": vendas_max,
-    })
+    mlflow.log_params(
+        {
+            "metodo": melhor_modelo,
+            "regra_comparada": melhor_regra,
+            "ligacoes": LIGACOES,
+            "semanas_teste": SEMANAS_TESTE,
+            "exemplos": len(dados),
+        }
+    )
+    mlflow.log_metrics(
+        {
+            "acertos_modelo": resumo.loc[melhor_modelo, "acertos"],
+            "acertos_regra": resumo.loc[melhor_regra, "acertos"],
+            "acertos_as_cegas": resumo.loc["às cegas", "acertos"],
+            "vantagem_min": margem_min,
+            "vantagem_max": margem_max,
+            "auc": auc,
+            "vendas_modelo": resumo.loc[melhor_modelo, "vendas"],
+            "vendas_regra": resumo.loc[melhor_regra_vendas, "vendas"],
+            "vantagem_vendas_min": vendas_min,
+            "vantagem_vendas_max": vendas_max,
+        }
+    )
     registrado = mlflow.sklearn.log_model(
         final,
         artifact_path="modelo",

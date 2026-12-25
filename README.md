@@ -36,6 +36,8 @@ flowchart LR
     F --> G[fila<br/>200 clientes]
     D --> H[dashboard]
     G --> H
+    D --> I[chat com Genie]
+    G --> I
 ```
 
 As seis etapas, da bronze à fila, rodam em um único job. Cada uma tem testes que param tudo se algo der errado.
@@ -49,6 +51,8 @@ As seis etapas, da bronze à fila, rodam em um único job. Cada uma tem testes q
 | [`05_modelo.py`](src/05_modelo.py) | compara regras e modelos no tempo e registra o escolhido |
 | [`06_fila.py`](src/06_fila.py) | monta a lista da semana, com o motivo de cada ligação |
 
+As regras que não dependem do Databricks ficam em [`regras.py`](src/regras.py) e são testadas no GitHub a cada `push`. Um dos testes garante que nenhuma informação do futuro entra no modelo.
+
 ## Decisões que mudaram o resultado
 
 **Vendas contadas duas vezes.** As duas abas do arquivo original repetem os dias 1 a 9 de dezembro de 2010. São 1.088 pedidos e £ 377 mil que inflariam o faturamento.
@@ -60,6 +64,16 @@ As seis etapas, da bronze à fila, rodam em um único job. Cada uma tem testes q
 **Escolha e nota em semanas diferentes.** Doze semanas servem para escolher o método, e outras doze, só para dar a nota. Os dois modelos empataram na escolha, e ficou o mais simples.
 
 **Vagas para quem está sumindo.** A fila tem 180 clientes com mais chance de comprar e 20 que compravam com regularidade e pararam. As 20 vagas são uma decisão de negócio e não foram avaliadas no teste acima, que usa os 200 maiores do modelo.
+
+## Perguntar em português
+
+O projeto também tem um chat, feito com o Genie do Databricks, para quem não escreve SQL. Ele consulta só quatro tabelas e segue regras escritas em [`genie.yml`](resources/genie.yml), como nunca dizer que a ligação causou a venda. Um dos testes feitos:
+
+> **Quantas vendas as ligações vão gerar?**
+>
+> "A base de dados mostra a chance de cada cliente comprar (com ou sem ligação), mas não dá para saber quantas vendas as ligações vão gerar. [...] seria necessário um teste A/B."
+
+As respostas podem variar de uma vez para outra, então vale conferir os números importantes.
 
 ## Limites
 

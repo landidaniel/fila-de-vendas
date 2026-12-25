@@ -38,7 +38,7 @@ if __name__ == "__main__":
     try:
         pedido = json.load(sys.stdin)
         motivo = motivo_do_bloqueio(textos(pedido.get("tool_input", {})))
-    except Exception as erro:
+    except Exception as erro:  # noqa: BLE001 (na dúvida, bloqueia)
         motivo = f"a trava falhou ({erro})"
     if motivo:
         print(f"BLOQUEADO: {motivo}", file=sys.stderr)

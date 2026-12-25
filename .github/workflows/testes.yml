@@ -1,0 +1,22 @@
+# A cada push, o GitHub confere o estilo do código e roda os testes que não precisam do Databricks.
+name: testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Conferir o código
+        run: uvx ruff@0.17.8 check .
+      - name: Rodar os testes
+        run: uv run --no-project --python 3.12 --with pytest==9.0.2 --with numpy==2.3.5 pytest -v

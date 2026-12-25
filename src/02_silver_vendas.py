@@ -2,6 +2,8 @@
 # Silver: tira a repetição entre arquivos e classifica cada linha.
 from pyspark.sql import functions as F
 
+from regras import NAO_E_PRODUTO
+
 dbutils.widgets.text("catalog", "fila_de_vendas_dev")
 catalog = dbutils.widgets.get("catalog")
 
@@ -10,9 +12,6 @@ tabela = f"{catalog}.silver.vendas"
 
 ARQUIVO_ANTIGO = "year_2009_2010.parquet"
 ARQUIVO_NOVO = "year_2010_2011.parquet"
-
-# Códigos que não são produto: frete, taxas, descontos, ajustes, testes e vales.
-NAO_E_PRODUTO = r"^(POST|DOT|M|C2|C3|D|S|B|BANK CHARGES|ADJUST2?|AMAZONFEE|CRUK|TEST\d+|GIFT.*)$"
 
 # COMMAND ----------
 

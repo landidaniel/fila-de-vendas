@@ -34,3 +34,8 @@ packages = ["src"]
 
 [tool.ruff]
 line-length = 120
+builtins = ["spark", "dbutils"]  # o Databricks já entrega estes dois prontos
+
+[tool.pytest.ini_options]
+pythonpath = ["src", ".claude/hooks"]
+testpaths = ["tests"]

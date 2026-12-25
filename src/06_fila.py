@@ -3,6 +3,8 @@
 import mlflow
 import pandas as pd
 
+from regras import escrever_motivo
+
 dbutils.widgets.text("catalog", "fila_de_vendas_dev")
 catalog = dbutils.widgets.get("catalog")
 tabela = f"{catalog}.gold.fila_semanal"
@@ -28,9 +30,11 @@ clientes = clientes.merge(cadastro, on="codigo_cliente", how="left", validate="o
 # COMMAND ----------
 
 # Grupo 1: quem tem mais chance de comprar nos próximos 7 dias.
-comprar = clientes.sort_values(["chance_7d", "codigo_cliente"], ascending=[False, True]).head(
-    LIGACOES - VAGAS_RECUPERAR
-).assign(grupo="deve comprar")
+comprar = (
+    clientes.sort_values(["chance_7d", "codigo_cliente"], ascending=[False, True])
+    .head(LIGACOES - VAGAS_RECUPERAR)
+    .assign(grupo="deve comprar")
+)
 
 # Grupo 2: comprava com regularidade, passou do dobro do tempo de costume e deixou mais dinheiro.
 sumindo = clientes[
@@ -39,23 +43,13 @@ sumindo = clientes[
     & (clientes["pedidos_total"] >= 3)
     & (clientes["atraso_relativo"] >= 2)
 ]
-recuperar = sumindo.sort_values(["valor_liquido", "codigo_cliente"], ascending=[False, True]).head(
-    VAGAS_RECUPERAR
-).assign(grupo="recuperar")
+recuperar = (
+    sumindo.sort_values(["valor_liquido", "codigo_cliente"], ascending=[False, True])
+    .head(VAGAS_RECUPERAR)
+    .assign(grupo="recuperar")
+)
 
 # COMMAND ----------
-
-
-def escrever_motivo(c):
-    """Resume o comportamento do cliente em uma frase para o vendedor."""
-    dias = int(c.dias_sem_comprar)
-    faz = "1 dia" if dias == 1 else f"{dias} dias"
-    if c.grupo == "recuperar":
-        return f"Comprava a cada {c.intervalo_medio:.0f} dias e está há {faz} sem comprar. Já deixou £ {c.valor_liquido:,.0f}."
-    if 0.8 <= c.atraso_relativo <= 2:
-        return f"Costuma comprar a cada {c.intervalo_medio:.0f} dias e já faz {faz}: está na hora."
-    return f"Fez {int(c.pedidos_90d)} pedidos em 90 dias. Última compra há {faz}."
-
 
 fila = pd.concat([comprar, recuperar], ignore_index=True)
 fila["posicao"] = fila.index + 1

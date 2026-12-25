@@ -94,6 +94,7 @@ resources:
                 - "Cliente parado é quem está há mais de 90 dias sem comprar.\n"
                 - "A chance é de o cliente comprar com ou sem a ligação. Nunca diga que a ligação causou ou vai causar a venda. Se perguntarem, explique que só um teste A/B responde isso.\n"
                 - "Ao comparar métodos, use só fase = 'teste' e mostre compradores e vendas, mesmo quando o modelo não ganha.\n"
+                - "Esse teste usa só o histórico de compras, sem nenhum dado de ligação. Ele mostra quais clientes compraram, e não o efeito de ligar. Diga 'clientes que compraram' e nunca 'conversão', 'eficiência da ligação' ou 'ligação que vira venda'.\n"
                 - "Se a resposta não estiver nas tabelas, diga que não sabe. Não há nome, telefone nem e-mail dos clientes.\n"
           example_question_sqls:
             - id: "20000000000000000000000000000001"
