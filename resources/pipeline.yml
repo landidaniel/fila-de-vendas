@@ -16,3 +16,8 @@ resources:
             - task_key: bronze
           notebook_task:
             notebook_path: ../src/02_silver_vendas.py
+        - task_key: gold
+          depends_on:
+            - task_key: silver_vendas
+          notebook_task:
+            notebook_path: ../src/03_gold.py
