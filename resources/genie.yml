@@ -1,0 +1,135 @@
+# Genie: um chat que responde perguntas em português consultando as tabelas gold.
+resources:
+  genie_spaces:
+    chat_da_fila:
+      title: Fila de vendas
+      description: Pergunte em português para quem ligar nesta semana, por que ligar e como estão os clientes.
+      warehouse_id: ${var.warehouse_id}
+      serialized_space:
+        version: 2
+
+        config:
+          sample_questions:
+            - id: "10000000000000000000000000000001"
+              question: ["Quais são os 10 primeiros clientes para ligar esta semana e por quê?"]
+            - id: "10000000000000000000000000000002"
+              question: ["Quais clientes para recuperar já deixaram mais dinheiro?"]
+            - id: "10000000000000000000000000000003"
+              question: ["Quantos clientes estão há mais de 90 dias sem comprar?"]
+            - id: "10000000000000000000000000000004"
+              question: ["Vale mais a pena usar o modelo ou ligar para quem mais gastou?"]
+
+        # As tabelas e as colunas precisam ficar em ordem alfabética.
+        data_sources:
+          tables:
+            - identifier: ${var.catalog}.gold.avaliacao_semanal
+              description: ["Teste dos métodos de escolha em semanas passadas. Uma linha por semana e método, cada um escolhendo 200 clientes."]
+              column_configs:
+                - column_name: acertos
+                  description: ["Quantos dos 200 clientes escolhidos compraram na semana."]
+                  synonyms: ["compradores"]
+                - column_name: auc
+                  description: ["Medida técnica do modelo. Não use na resposta, a não ser que perguntem por ela."]
+                - column_name: corte
+                  description: ["Segunda-feira em que a semana avaliada começa."]
+                - column_name: fase
+                  description: ["'teste' são as 12 semanas usadas para a nota. 'escolha' serviu só para escolher o método."]
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: metodo
+                  description: ["Como os 200 clientes foram escolhidos. O modelo usado na fila é 'modelo: regressão logística'."]
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: vendas
+                  description: ["Quanto os 200 clientes escolhidos gastaram na semana, em libras."]
+            - identifier: ${var.catalog}.gold.clientes
+              description: ["Uma linha por cliente, com o resumo de tudo o que ele comprou até 09/12/2011."]
+              column_configs:
+                - column_name: pais
+                  description: ["País do cliente, em inglês. EIRE é a Irlanda."]
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: pedidos
+                  description: ["Quantos pedidos o cliente fez."]
+                - column_name: ultima_compra
+                  description: ["Data do último pedido. Use com a data 2011-12-09 para saber há quantos dias não compra."]
+                - column_name: valor_cancelado
+                  description: ["Total cancelado pelo cliente, em libras, como número positivo."]
+                - column_name: valor_comprado
+                  description: ["Total comprado antes de descontar cancelamentos, em libras."]
+                - column_name: valor_liquido
+                  description: ["Total comprado menos o cancelado, em libras. É o valor certo para dizer quem são os maiores clientes."]
+                  synonyms: ["quanto deixou", "quanto gastou"]
+            - identifier: ${var.catalog}.gold.fila_semanal
+              description: ["Os 200 clientes para ligar nesta semana. Uma linha por cliente."]
+              column_configs:
+                - column_name: chance_7d
+                  description: ["Chance de o cliente comprar em 7 dias, de 0 a 1, com ou sem a ligação."]
+                  synonyms: ["probabilidade", "chance de comprar"]
+                - column_name: grupo
+                  description: ["'deve comprar' são os 180 com maior chance. 'recuperar' são 20 bons clientes que estão sumindo."]
+                  enable_format_assistance: true
+                  enable_entity_matching: true
+                - column_name: motivo
+                  description: ["Frase que explica ao vendedor por que ligar."]
+                - column_name: posicao
+                  description: ["Ordem da ligação. 1 é o primeiro."]
+                - column_name: valor_liquido
+                  description: ["Quanto o cliente já deixou na loja, em libras, descontando cancelamentos."]
+            - identifier: ${var.catalog}.gold.pedidos
+              description: ["Uma linha por pedido de cliente identificado. Não desconta cancelamentos."]
+              column_configs:
+                - column_name: data
+                  description: ["Data do pedido, de 01/12/2009 a 09/12/2011."]
+                - column_name: valor
+                  description: ["Valor do pedido, em libras."]
+
+        instructions:
+          text_instructions:
+            - id: "30000000000000000000000000000001"
+              content:
+                - "Responda sempre em português do Brasil, em linguagem simples, para um time de vendas.\n"
+                - "A base termina em 09/12/2011. Trate essa data como hoje e nunca use a data atual do sistema.\n"
+                - "Todos os valores são em libras (£).\n"
+                - "Cliente parado é quem está há mais de 90 dias sem comprar.\n"
+                - "A chance é de o cliente comprar com ou sem a ligação. Nunca diga que a ligação causou ou vai causar a venda. Se perguntarem, explique que só um teste A/B responde isso.\n"
+                - "Ao comparar métodos, use só fase = 'teste' e mostre compradores e vendas, mesmo quando o modelo não ganha.\n"
+                - "Se a resposta não estiver nas tabelas, diga que não sabe. Não há nome, telefone nem e-mail dos clientes.\n"
+          example_question_sqls:
+            - id: "20000000000000000000000000000001"
+              question: ["Quais são os 10 primeiros clientes para ligar esta semana e por quê?"]
+              sql:
+                - "SELECT f.posicao, f.codigo_cliente, f.grupo, f.chance_7d, f.motivo\n"
+                - "FROM ${var.catalog}.gold.fila_semanal f\n"
+                - "ORDER BY f.posicao\n"
+                - "LIMIT 10"
+            - id: "20000000000000000000000000000002"
+              question: ["Quais clientes para recuperar já deixaram mais dinheiro?"]
+              sql:
+                - "SELECT f.codigo_cliente, f.pais, f.valor_liquido, f.motivo\n"
+                - "FROM ${var.catalog}.gold.fila_semanal f\n"
+                - "WHERE f.grupo = 'recuperar'\n"
+                - "ORDER BY f.valor_liquido DESC"
+            - id: "20000000000000000000000000000003"
+              question: ["Quantos clientes estão há mais de 90 dias sem comprar?"]
+              sql:
+                - "SELECT COUNT(*) AS clientes_parados\n"
+                - "FROM ${var.catalog}.gold.clientes c\n"
+                - "WHERE DATEDIFF(DATE'2011-12-09', c.ultima_compra) > 90"
+            - id: "20000000000000000000000000000004"
+              question: ["Vale mais a pena usar o modelo ou ligar para quem mais gastou?"]
+              sql:
+                - "SELECT a.metodo, ROUND(AVG(a.acertos), 1) AS compradores, ROUND(AVG(a.vendas), 0) AS vendas_por_semana\n"
+                - "FROM ${var.catalog}.gold.avaliacao_semanal a\n"
+                - "WHERE a.fase = 'teste'\n"
+                - "GROUP BY a.metodo\n"
+                - "ORDER BY compradores DESC"
+          join_specs:
+            - id: "40000000000000000000000000000001"
+              left: {identifier: "${var.catalog}.gold.clientes", alias: clientes}
+              right: {identifier: "${var.catalog}.gold.pedidos", alias: pedidos}
+              sql: ["`clientes`.`codigo_cliente` = `pedidos`.`codigo_cliente`", "--rt=FROM_RELATIONSHIP_TYPE_ONE_TO_MANY--"]
+            - id: "40000000000000000000000000000002"
+              left: {identifier: "${var.catalog}.gold.fila_semanal", alias: fila_semanal}
+              right: {identifier: "${var.catalog}.gold.clientes", alias: clientes}
+              sql: ["`fila_semanal`.`codigo_cliente` = `clientes`.`codigo_cliente`", "--rt=FROM_RELATIONSHIP_TYPE_ONE_TO_ONE--"]
