@@ -74,21 +74,24 @@ features = (
 
 # COMMAND ----------
 
-# A resposta que o modelo vai aprender: comprou nos 7 dias a partir do corte?
+# As respostas, que só existem no futuro do corte: comprou nos 7 dias seguintes? Quanto gastou?
+# O modelo aprende a primeira. A segunda só serve para medir o resultado em dinheiro.
 compraram = (
     pedidos.join(
         F.broadcast(cortes),
         (F.col("data") >= F.col("corte")) & (F.col("data") < F.date_add("corte", JANELA_DIAS)),
     )
-    .select("corte", "codigo_cliente")
-    .distinct()
-    .withColumn("comprou", F.lit(1))
+    .groupBy("corte", "codigo_cliente")
+    .agg(F.lit(1).alias("comprou"), F.round(F.sum("valor"), 2).alias("gastou"))
 )
 
-resposta = F.when(F.col("corte") <= F.lit(ULTIMO_CORTE).cast("date"), F.coalesce("comprou", F.lit(0)))
+tem_futuro = F.col("corte") <= F.lit(ULTIMO_CORTE).cast("date")
 
 final = (
-    features.join(compraram, ["corte", "codigo_cliente"], "left").withColumn("comprou_em_7d", resposta).drop("comprou")
+    features.join(compraram, ["corte", "codigo_cliente"], "left")
+    .withColumn("comprou_em_7d", F.when(tem_futuro, F.coalesce("comprou", F.lit(0))))
+    .withColumn("gastou_em_7d", F.when(tem_futuro, F.coalesce("gastou", F.lit(0.0))))
+    .drop("comprou", "gastou")
 )
 
 final.write.mode("overwrite").option("overwriteSchema", "true").saveAsTable(tabela)

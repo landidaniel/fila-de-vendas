@@ -78,7 +78,8 @@
         "    WHEN 'regra: mais pedidos em 90 dias' THEN 'Quem mais pediu'\n",
         "    ELSE 'Nosso modelo'\n",
         "  END AS para_quem_ligar,\n",
-        "  ROUND(AVG(acertos), 0) AS compradores\n",
+        "  ROUND(AVG(acertos), 0) AS compradores,\n",
+        "  ROUND(AVG(vendas), 0) AS vendas\n",
         "FROM avaliacao_semanal\n",
         "WHERE fase = 'teste'\n",
         "  AND metodo <> 'modelo: árvores'\n",
@@ -115,7 +116,7 @@
             "name": "fila-texto",
             "multilineTextboxSpec": {
               "lines": [
-                "O sistema aprendeu com as compras passadas quem costuma comprar nos próximos 7 dias. São 180 clientes com mais chance de comprar e 20 bons clientes que estão sumindo. **Atenção:** a chance é de o cliente comprar, com ou sem a ligação."
+                "O sistema aprendeu com as compras passadas quem costuma comprar nos próximos 7 dias. São 180 clientes com mais chance de comprar e 20 bons clientes que estão sumindo. Os gráficos mostram a média de 12 semanas de teste. **Atenção:** a chance é de o cliente comprar, com ou sem a ligação."
               ]
             }
           },
@@ -123,7 +124,7 @@
             "x": 0,
             "y": 1,
             "width": 12,
-            "height": 2
+            "height": 1
           }
         },
         {
@@ -168,7 +169,7 @@
           },
           "position": {
             "x": 0,
-            "y": 3,
+            "y": 2,
             "width": 4,
             "height": 3
           }
@@ -215,7 +216,7 @@
           },
           "position": {
             "x": 4,
-            "y": 3,
+            "y": 2,
             "width": 4,
             "height": 3
           }
@@ -262,7 +263,7 @@
           },
           "position": {
             "x": 8,
-            "y": 3,
+            "y": 2,
             "width": 4,
             "height": 3
           }
@@ -287,10 +288,6 @@
                     {
                       "name": "codigo_cliente",
                       "expression": "`codigo_cliente`"
-                    },
-                    {
-                      "name": "pais",
-                      "expression": "`pais`"
                     },
                     {
                       "name": "chance_7d",
@@ -337,10 +334,6 @@
                     }
                   },
                   {
-                    "fieldName": "pais",
-                    "displayName": "País"
-                  },
-                  {
                     "fieldName": "chance_7d",
                     "displayName": "Chance em 7 dias",
                     "format": {
@@ -378,9 +371,9 @@
           },
           "position": {
             "x": 0,
-            "y": 6,
-            "width": 12,
-            "height": 10
+            "y": 5,
+            "width": 8,
+            "height": 12
           }
         },
         {
@@ -432,14 +425,74 @@
               },
               "frame": {
                 "showTitle": true,
-                "title": "De cada 200 clientes escolhidos, quantos compraram na semana (média de 12 semanas passadas)"
+                "title": "Quantos compram, em 200 clientes"
               }
             }
           },
           "position": {
-            "x": 0,
-            "y": 16,
-            "width": 12,
+            "x": 8,
+            "y": 5,
+            "width": 4,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "fila-comparacao-vendas",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "comparacao",
+                  "fields": [
+                    {
+                      "name": "para_quem_ligar",
+                      "expression": "`para_quem_ligar`"
+                    },
+                    {
+                      "name": "vendas",
+                      "expression": "`vendas`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "vendas",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Vendas (£)"
+                },
+                "y": {
+                  "fieldName": "para_quem_ligar",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "displayName": "Para quem ligar"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Quanto esses 200 gastam na semana (£)"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 11,
+            "width": 4,
             "height": 6
           }
         }

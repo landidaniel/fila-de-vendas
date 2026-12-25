@@ -63,10 +63,14 @@ def criar_modelos():
 
 
 def avaliar(semana, nota):
-    """Liga para as 200 maiores notas da semana e conta quantos compraram."""
+    """Pega as 200 maiores notas da semana e vê quantos compraram e quanto gastaram."""
     comprou = semana["comprou_em_7d"].to_numpy()
-    ordem = np.argsort(-np.asarray(nota, dtype=float), kind="stable")
-    return {"acertos": int(comprou[ordem[:LIGACOES]].sum()), "auc": roc_auc_score(comprou, nota)}
+    escolhidos = np.argsort(-np.asarray(nota, dtype=float), kind="stable")[:LIGACOES]
+    return {
+        "acertos": int(comprou[escolhidos].sum()),
+        "vendas": semana["gastou_em_7d"].to_numpy()[escolhidos].sum(),
+        "auc": roc_auc_score(comprou, nota),
+    }
 
 
 def testar_no_tempo(lista_de_semanas, fase):
@@ -87,7 +91,8 @@ def testar_no_tempo(lista_de_semanas, fase):
                 linhas.append({"fase": fase, "corte": corte, "metodo": metodo, **avaliar(semana, nota)})
             linhas.append({
                 "fase": fase, "corte": corte, "metodo": "às cegas",
-                "acertos": LIGACOES * semana["comprou_em_7d"].mean(), "auc": 0.5,
+                "acertos": LIGACOES * semana["comprou_em_7d"].mean(),
+                "vendas": LIGACOES * semana["gastou_em_7d"].mean(), "auc": 0.5,
             })
     return pd.DataFrame(linhas)
 
@@ -102,17 +107,26 @@ melhor_regra = media_escolha[list(REGRAS)].idxmax()
 
 # 2. Dar a nota nas 12 semanas finais, que não participaram da escolha.
 teste = testar_no_tempo(semanas_teste, "teste")
-resumo = teste.groupby("metodo")[["acertos", "auc"]].mean().sort_values("acertos", ascending=False)
+resumo = teste.groupby("metodo")[["acertos", "vendas", "auc"]].mean().sort_values("acertos", ascending=False)
 
 # 3. A vantagem sobre a melhor regra, com margem de erro (reamostra as semanas).
-por_semana = teste.pivot(index="corte", columns="metodo", values="acertos")
-vantagem = (por_semana[melhor_modelo] - por_semana[melhor_regra]).to_numpy()
-sorteios = np.random.default_rng(42).choice(vantagem, size=(10_000, len(vantagem))).mean(axis=1)
-margem_min, margem_max = np.percentile(sorteios, [2.5, 97.5])
+def medir_vantagem(coluna, regra):
+    por_semana = teste.pivot(index="corte", columns="metodo", values=coluna)
+    diferenca = (por_semana[melhor_modelo] - por_semana[regra]).to_numpy()
+    sorteios = np.random.default_rng(42).choice(diferenca, size=(10_000, len(diferenca))).mean(axis=1)
+    minimo, maximo = np.percentile(sorteios, [2.5, 97.5])
+    return diferenca.mean(), minimo, maximo
+
+
+# Em dinheiro, o adversário é outro: a regra que mais vendeu nas semanas de escolha.
+melhor_regra_vendas = escolha.groupby("metodo")["vendas"].mean()[list(REGRAS)].idxmax()
+vantagem, margem_min, margem_max = medir_vantagem("acertos", melhor_regra)
+vantagem_vendas, vendas_min, vendas_max = medir_vantagem("vendas", melhor_regra_vendas)
 
 print(f"Escolhidos: {melhor_modelo} | {melhor_regra}\n")
 print(resumo.round(3).to_string())
-print(f"\nVantagem: {vantagem.mean():.1f} compradores a mais por semana (entre {margem_min:.1f} e {margem_max:.1f})")
+print(f"\nCompradores a mais que '{melhor_regra}': {vantagem:.1f} (entre {margem_min:.1f} e {margem_max:.1f})")
+print(f"Vendas a mais que '{melhor_regra_vendas}': £ {vantagem_vendas:,.0f} (entre {vendas_min:,.0f} e {vendas_max:,.0f})")
 
 # COMMAND ----------
 
@@ -154,6 +168,9 @@ with mlflow.start_run(run_name=melhor_modelo):
         "acertos_regra": resumo.loc[melhor_regra, "acertos"],
         "acertos_as_cegas": resumo.loc["às cegas", "acertos"],
         "vantagem_min": margem_min, "vantagem_max": margem_max, "auc": auc,
+        "vendas_modelo": resumo.loc[melhor_modelo, "vendas"],
+        "vendas_regra": resumo.loc[melhor_regra_vendas, "vendas"],
+        "vantagem_vendas_min": vendas_min, "vantagem_vendas_max": vendas_max,
     })
     registrado = mlflow.sklearn.log_model(
         final,
