@@ -1,0 +1,12 @@
+# O job que roda o projeto. Cada etapa nova vira uma tarefa aqui.
+resources:
+  jobs:
+    pipeline:
+      name: fila_de_vendas_pipeline
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+      tasks:
+        - task_key: bronze
+          notebook_task:
+            notebook_path: ../src/01_bronze.py
