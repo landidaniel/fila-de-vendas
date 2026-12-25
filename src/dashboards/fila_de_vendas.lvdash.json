@@ -46,9 +46,402 @@
         "ORDER BY valor_liquido DESC\n",
         "LIMIT 10\n"
       ]
+    },
+    {
+      "name": "fila",
+      "displayName": "Fila da semana",
+      "queryLines": [
+        "SELECT\n",
+        "  posicao,\n",
+        "  grupo,\n",
+        "  codigo_cliente,\n",
+        "  pais,\n",
+        "  chance_7d,\n",
+        "  motivo,\n",
+        "  valor_liquido,\n",
+        "  IF(grupo = 'recuperar', 1, 0) AS para_recuperar\n",
+        "FROM fila_semanal\n",
+        "ORDER BY posicao\n"
+      ]
+    },
+    {
+      "name": "comparacao",
+      "displayName": "Comparação dos métodos",
+      "queryLines": [
+        "SELECT\n",
+        "  CASE metodo\n",
+        "    WHEN 'às cegas'                       THEN 'Ligar sem critério'\n",
+        "    WHEN 'regra: parou de comprar'        THEN 'Quem parou de comprar'\n",
+        "    WHEN 'regra: comprou há pouco tempo'  THEN 'Quem comprou há pouco'\n",
+        "    WHEN 'regra: maior valor em 180 dias' THEN 'Quem mais gastou'\n",
+        "    WHEN 'regra: mais pedidos em 90 dias' THEN 'Quem mais pediu'\n",
+        "    ELSE 'Nosso modelo'\n",
+        "  END AS para_quem_ligar,\n",
+        "  ROUND(AVG(acertos), 0) AS compradores\n",
+        "FROM avaliacao_semanal\n",
+        "WHERE fase = 'teste'\n",
+        "  AND metodo <> 'modelo: árvores'\n",
+        "GROUP BY ALL\n",
+        "ORDER BY compradores DESC\n"
+      ]
     }
   ],
   "pages": [
+    {
+      "name": "fila-da-semana",
+      "displayName": "Fila da semana",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "fila-titulo",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Para quem ligar nesta semana"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "fila-texto",
+            "multilineTextboxSpec": {
+              "lines": [
+                "O sistema aprendeu com as compras passadas quem costuma comprar nos próximos 7 dias. São 180 clientes com mais chance de comprar e 20 bons clientes que estão sumindo. **Atenção:** a chance é de o cliente comprar, com ou sem a ligação."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "fila-ligacoes",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "fila",
+                  "fields": [
+                    {
+                      "name": "valor",
+                      "expression": "COUNT(`codigo_cliente`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "valor",
+                  "displayName": "Ligações da semana",
+                  "format": {
+                    "type": "number",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Ligações da semana"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "fila-esperados",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "fila",
+                  "fields": [
+                    {
+                      "name": "valor",
+                      "expression": "SUM(`chance_7d`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "valor",
+                  "displayName": "Compradores esperados",
+                  "format": {
+                    "type": "number",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Compradores esperados"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 3,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "fila-recuperar",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "fila",
+                  "fields": [
+                    {
+                      "name": "valor",
+                      "expression": "SUM(`para_recuperar`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "valor",
+                  "displayName": "Clientes para recuperar",
+                  "format": {
+                    "type": "number",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Clientes para recuperar"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 3,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "fila-lista",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "fila",
+                  "fields": [
+                    {
+                      "name": "posicao",
+                      "expression": "`posicao`"
+                    },
+                    {
+                      "name": "grupo",
+                      "expression": "`grupo`"
+                    },
+                    {
+                      "name": "codigo_cliente",
+                      "expression": "`codigo_cliente`"
+                    },
+                    {
+                      "name": "pais",
+                      "expression": "`pais`"
+                    },
+                    {
+                      "name": "chance_7d",
+                      "expression": "`chance_7d`"
+                    },
+                    {
+                      "name": "motivo",
+                      "expression": "`motivo`"
+                    },
+                    {
+                      "name": "valor_liquido",
+                      "expression": "`valor_liquido`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "posicao",
+                    "displayName": "#",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 0
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "grupo",
+                    "displayName": "Grupo"
+                  },
+                  {
+                    "fieldName": "codigo_cliente",
+                    "displayName": "Cliente",
+                    "format": {
+                      "type": "number-plain"
+                    }
+                  },
+                  {
+                    "fieldName": "pais",
+                    "displayName": "País"
+                  },
+                  {
+                    "fieldName": "chance_7d",
+                    "displayName": "Chance em 7 dias",
+                    "format": {
+                      "type": "number-percent",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 0
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "motivo",
+                    "displayName": "Por que ligar"
+                  },
+                  {
+                    "fieldName": "valor_liquido",
+                    "displayName": "Já deixou (£)",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 0
+                      }
+                    }
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "A lista de ligações"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 12,
+            "height": 10
+          }
+        },
+        {
+          "widget": {
+            "name": "fila-comparacao",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "comparacao",
+                  "fields": [
+                    {
+                      "name": "para_quem_ligar",
+                      "expression": "`para_quem_ligar`"
+                    },
+                    {
+                      "name": "compradores",
+                      "expression": "`compradores`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "compradores",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Compradores"
+                },
+                "y": {
+                  "fieldName": "para_quem_ligar",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "displayName": "Para quem ligar"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "De cada 200 clientes escolhidos, quantos compraram na semana (média de 12 semanas passadas)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 16,
+            "width": 12,
+            "height": 6
+          }
+        }
+      ]
+    },
     {
       "name": "visao-geral",
       "displayName": "Visão geral",
