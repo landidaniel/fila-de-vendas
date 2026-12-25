@@ -1,4 +1,5 @@
 """Transforma cada aba do Excel em um arquivo Parquet, sem corrigir nada."""
+
 from pathlib import Path
 
 import pandas as pd

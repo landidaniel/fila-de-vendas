@@ -31,15 +31,23 @@ pedidos.write.mode("overwrite").option("overwriteSchema", "true").saveAsTable(ta
 # COMMAND ----------
 
 # Uma linha por cliente, descontando o que foi cancelado.
-compras = spark.table(tabela_pedidos).groupBy("codigo_cliente").agg(
-    F.min("data").alias("primeira_compra"),
-    F.max("data").alias("ultima_compra"),
-    F.count("*").alias("pedidos"),
-    F.round(F.sum("valor"), 2).alias("valor_comprado"),
+compras = (
+    spark.table(tabela_pedidos)
+    .groupBy("codigo_cliente")
+    .agg(
+        F.min("data").alias("primeira_compra"),
+        F.max("data").alias("ultima_compra"),
+        F.count("*").alias("pedidos"),
+        F.round(F.sum("valor"), 2).alias("valor_comprado"),
+    )
 )
 
-cancelamentos = com_cliente.where("tipo = 'cancelamento'").groupBy("codigo_cliente").agg(
-    F.round(-F.sum("valor"), 2).alias("valor_cancelado"),
+cancelamentos = (
+    com_cliente.where("tipo = 'cancelamento'")
+    .groupBy("codigo_cliente")
+    .agg(
+        F.round(-F.sum("valor"), 2).alias("valor_cancelado"),
+    )
 )
 
 pais = com_cliente.groupBy("codigo_cliente").agg(F.max_by("pais", "data_hora").alias("pais"))

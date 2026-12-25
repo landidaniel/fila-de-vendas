@@ -1,4 +1,5 @@
 """Bloqueia comandos perigosos antes de o Claude Code executar."""
+
 import json
 import re
 import sys

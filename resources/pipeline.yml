@@ -21,3 +21,8 @@ resources:
             - task_key: silver_vendas
           notebook_task:
             notebook_path: ../src/03_gold.py
+        - task_key: features
+          depends_on:
+            - task_key: gold
+          notebook_task:
+            notebook_path: ../src/04_features.py

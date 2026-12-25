@@ -1,4 +1,5 @@
 """Primeiro olhar na base Online Retail II, sem mudar nada."""
+
 import pandas as pd
 
 abas = pd.read_excel("data/online_retail_II.xlsx", sheet_name=None, engine="calamine")
